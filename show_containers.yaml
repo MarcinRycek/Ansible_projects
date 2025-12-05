@@ -1,0 +1,24 @@
+---
+- name: Pokazanie ustawień wszystkich działających kontenerów
+  hosts: localhost
+  connection: local
+  become: yes
+  gather_facts: false
+
+  tasks:
+    - name: Pobranie listy działających kontenerów
+      shell: docker ps --format "{{ '{{.Names}}' }}"
+      register: running_containers
+      changed_when: false
+
+    - name: Pokaż bieżące ustawienia kontenerów
+      shell: |
+        echo "=== Informacje o kontenerze {{ item }} ==="
+        docker inspect -f 'Użytkownik: {{ "{{.Config.User}}" }}, Privileged: {{ "{{.HostConfig.Privileged}}" }}, Read-only: {{ "{{.HostConfig.ReadonlyRootfs}}" }}, Capabilities: {{ "{{json .HostConfig.CapAdd}}" }}' {{ item }}
+      loop: "{{ running_containers.stdout_lines }}"
+      register: container_info
+      changed_when: false
+
+    - name: Wyświetlenie wyników w Ansible
+      debug:
+        msg: "{{ container_info.results | map(attribute='stdout') | list }}"

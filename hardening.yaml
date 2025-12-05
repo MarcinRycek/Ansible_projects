@@ -1,0 +1,58 @@
+- name: Docker CIS Benchmark Hardening (Demo)
+  hosts: localhost
+  connection: local
+  become: yes
+  vars:
+    docker_config_file: "/etc/docker/daemon.json"
+    docker_socket_file: "/var/run/docker.sock"
+
+  tasks:
+    
+    - name: CIS 3.2 Upewnij się, że plik daemon.json ma uprawnienia 644 i należy do roota
+      file:
+        path: "{{ docker_config_file }}"
+        owner: root
+        group: root
+        mode: '0644'
+
+    - name: CIS 3.15 Upewnij się, że docker.sock należy do grupy docker
+      file:
+        path: "{{ docker_socket_file }}"
+        owner: root
+        group: docker
+        mode: '0660'
+
+ 
+    - name: CIS 2.12 & 2.18 Konfiguracja parametrów demona (Live Restore & Userland Proxy)
+      copy:
+        dest: "{{ docker_config_file }}"
+        content: |
+          {
+            "live-restore": true,
+            "userland-proxy": false,
+            "no-new-privileges": true,
+            "log-driver": "json-file",
+            "log-opts": {
+              "max-size": "10m",
+              "max-file": "3"
+            }
+          }
+      notify: Restart Docker Service
+
+   
+    - name: Sprawdź czy kontener 'rogue_container' istnieje (przykładowy check)
+      community.docker.docker_container_info:
+        name: rogue_container
+      register: result
+      ignore_errors: yes
+
+    - name: Wyświetl ostrzeżenie jeśli wykryto niezgodny kontener
+      debug:
+        msg: "UWAGA: Wykryto nieautoryzowany kontener!"
+      when: result.exists
+
+  handlers:
+    - name: Restart Docker Service
+      service:
+        name: docker
+        state: restarted

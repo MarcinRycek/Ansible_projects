@@ -1,0 +1,22 @@
+- name: Enforce Resource Limits (CIS 5.10)
+  hosts: localhost
+  connection: local
+  become: yes
+  tasks:
+    - name: Uruchom/Zaktualizuj kontener Nginx z limitami zasobów
+      community.docker.docker_container:
+        name: secure_nginx
+        image: nginx:latest
+        state: started
+        restart_policy: always
+        memory: "512m"
+        cpus: "0.5"
+        log_driver: json-file
+        log_options:
+          max-size: "10m"
+          max-file: "3"
+  handlers:
+    - name: Restart Docker Service
+      service:
+        name: docker
+        state: restarted

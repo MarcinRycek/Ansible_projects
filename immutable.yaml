@@ -1,0 +1,16 @@
+- name: Make Container Immutable (CIS 5.12)
+  hosts: localhost
+  connection: local
+  become: yes
+  tasks:
+    - name: Uruchom aplikację w trybie Read-Only
+      community.docker.docker_container:
+        name: immutable_app
+        image: alpine:latest
+        state: started
+        command: "sleep 3600"
+        read_only: true
+      
+        tmpfs:
+          - /run
+          - /tmp
